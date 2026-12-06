@@ -4,13 +4,15 @@ agents:
 steps:
   - label: ":go: Test and lint"
     key: check
-    # Only this step gets the cache volume: other steps hold release or
-    # deploy credentials, so they never run tools a branch build could modify.
-    cache: ".buildkite/cache-volume"
+    # Go caches come from Buildkite Cache (.buildkite/cache.yml). The cluster's
+    # cache policy lets only main builds save, so branches can't poison them.
     plugins:
       - setup-go#v0.1.1: ~
       - mise#v1.1.6: ~
-    command: mise run test && mise run lint
+    command:
+      - buildkite-agent cache restore
+      - mise run test && mise run lint
+      - buildkite-agent cache save
     timeout_in_minutes: 10
 
   # vX.Y.Z tag builds only (`mise run release` pushes the next one). Chinmina
