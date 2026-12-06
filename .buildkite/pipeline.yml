@@ -1,0 +1,34 @@
+agents:
+  queue: default
+
+# Attach the hosted cache volume; setup-go and mise keep Go, its caches, and tools there.
+cache: ".buildkite/cache-volume"
+
+steps:
+  - label: ":go: Test and lint"
+    key: check
+    plugins:
+      - setup-go#v0.1.1: ~
+      - mise#v1.1.6: ~
+    command: mise run test && mise run lint
+    timeout_in_minutes: 10
+
+  # vX.Y.Z tag builds only (`mise run release` pushes the next one). Chinmina
+  # vends the GitHub tokens; see lox/chinmina-config's profiles.yaml.
+  - label: ":rocket: Release"
+    key: release
+    depends_on: check
+    if: build.tag =~ /^v[0-9]+\.[0-9]+\.[0-9]+$$/
+    plugins:
+      - chinmina/chinmina-token#v1.4.0:
+          chinmina-url: https://lox-chinmina.fly.dev
+          audience: chinmina:lox
+          environment:
+            - GITHUB_TOKEN=pipeline:release
+            - HOMEBREW_TAP_GITHUB_TOKEN=org:homebrew-tap
+      - setup-go#v0.1.1: ~
+      - mise#v1.1.6: ~
+    command: .buildkite/release
+    concurrency: 1
+    concurrency_group: notion-cli-release
+    timeout_in_minutes: 15
