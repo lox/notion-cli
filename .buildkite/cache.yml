@@ -1,0 +1,24 @@
+# Buildkite Cache entries for the check step. Paths are setup-go's defaults
+# when no cache volume is attached. Each key falls back to the newest entry
+# for the same OS and arch, so a go.sum or source change starts warm.
+caches:
+  - name: go_mod
+    cache_key:
+      - go_mod_v1
+      - agent: os
+      - agent: arch
+        fallback_limit: true
+      - checksum: go.sum
+    target_paths:
+      - ~/.cache/setup-go-buildkite-plugin/go/pkg/mod
+
+  - name: go_build
+    cache_key:
+      - go_build_v1
+      - agent: os
+      - agent: arch
+        fallback_limit: true
+      - checksum: ["go.sum", "**/*.go", ".golangci.*"]
+    target_paths:
+      - ~/.cache/setup-go-buildkite-plugin/go/build
+      - ~/.cache/setup-go-buildkite-plugin/golangci-lint

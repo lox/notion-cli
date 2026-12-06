@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Publishes the GitHub release (and Homebrew cask, where configured) for the
+# tag being built. The chinmina-token plugin exports GITHUB_TOKEN, and
+# HOMEBREW_TAP_GITHUB_TOKEN where a cask is published.
+set -euo pipefail
+
+# goreleaser writes the changelog from the history since the previous tag.
+if [[ "$(git rev-parse --is-shallow-repository)" == true ]]; then
+  git fetch --quiet --unshallow --tags origin
+else
+  git fetch --quiet --tags origin
+fi
+
+goreleaser release --clean

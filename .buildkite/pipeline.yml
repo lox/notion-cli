@@ -1,0 +1,37 @@
+agents:
+  queue: default
+
+steps:
+  - label: ":go: Test and lint"
+    key: check
+    # Go caches come from Buildkite Cache (.buildkite/cache.yml). The cluster's
+    # cache policy lets only main builds save, so branches can't poison them.
+    plugins:
+      - setup-go#v0.1.1: ~
+      - mise#v1.1.6: ~
+    command:
+      - buildkite-agent cache restore
+      - mise run test
+      - mise run lint
+      - buildkite-agent cache save
+    timeout_in_minutes: 10
+
+  # vX.Y.Z tag builds only (`mise run release` pushes the next one). Chinmina
+  # vends the GitHub tokens; see lox/chinmina-config's profiles.yaml.
+  - label: ":rocket: Release"
+    key: release
+    depends_on: check
+    if: build.tag =~ /^v[0-9]+\.[0-9]+\.[0-9]+$$/
+    plugins:
+      - chinmina/chinmina-token#v1.4.0:
+          chinmina-url: https://lox-chinmina.fly.dev
+          audience: chinmina:lox
+          environment:
+            - GITHUB_TOKEN=pipeline:release
+            - HOMEBREW_TAP_GITHUB_TOKEN=org:homebrew-tap
+      - setup-go#v0.1.1: ~
+      - mise#v1.1.6: ~
+    command: .buildkite/release
+    concurrency: 1
+    concurrency_group: notion-cli-release
+    timeout_in_minutes: 15
