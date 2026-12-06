@@ -1,12 +1,12 @@
 agents:
   queue: default
 
-# Attach the hosted cache volume; setup-go and mise keep Go, its caches, and tools there.
-cache: ".buildkite/cache-volume"
-
 steps:
   - label: ":go: Test and lint"
     key: check
+    # Only this step gets the cache volume: other steps hold release or
+    # deploy credentials, so they never run tools a branch build could modify.
+    cache: ".buildkite/cache-volume"
     plugins:
       - setup-go#v0.1.1: ~
       - mise#v1.1.6: ~
