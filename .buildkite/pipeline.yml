@@ -11,7 +11,8 @@ steps:
       - mise#v1.1.6: ~
     command:
       - buildkite-agent cache restore
-      - mise run test && mise run lint
+      - mise run test
+      - mise run lint
       - buildkite-agent cache save
     timeout_in_minutes: 10
 
